@@ -5,6 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --breakpoint-xs: 22.5rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
@@ -84,7 +85,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.49 0.19 295);
+  --primary: #6743d5;
   --primary-foreground: oklch(0.985 0 0);
   --success: oklch(0.62 0.16 150);
   --success-foreground: oklch(0.985 0 0);
@@ -214,7 +215,7 @@
 
 @layer base {
   html {
-    scroll-padding-top: 2rem;
+    scroll-padding-top: 5rem;
   }
   h1,
   h2,

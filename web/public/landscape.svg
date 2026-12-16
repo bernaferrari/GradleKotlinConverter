@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 140" fill="none">
+  <defs>
+    <linearGradient id="haze">
+      <stop stop-color="white" stop-opacity="0" />
+      <stop offset=".25" stop-color="white" />
+      <stop offset=".84" stop-color="white" />
+      <stop offset="1" stop-color="white" stop-opacity="0" />
+    </linearGradient>
+    <mask id="valley">
+      <rect width="560" height="140" fill="url(#haze)" />
+    </mask>
+    <path id="pine" d="M0 0l-4 12h2l-5 10h3l-5 10h8v5h2v-5h8l-5-10h3L2 12h2Z" />
+  </defs>
+  <g mask="url(#valley)">
+    <circle cx="278" cy="77" r="39" fill="#ffbd8d" />
+    <path
+      fill="#e3dffb"
+      d="M112 67h83q-1-7-16-7c-4-17-26-15-30-3q-16-4-18 6h-14ZM441 56h69q-1-6-13-6c-6-15-23-12-26-3q-13-2-15 6h-11Z"
+    />
+    <path
+      fill="#d9d3fb"
+      d="M0 136l80-39 24 9 46-26 24 9 44-21 71 38 47-28 57 21 75-32 92 73H0Z"
+    />
+    <path
+      fill="#b9adf5"
+      d="M32 140l71-25 30 4 67-32 14 3 24-14 80 39 75-49 49 22 27-7 91 59Z"
+    />
+    <path fill="#9686e9" d="M147 140l56-24 26-4 61-29 19-3 69-44 24 13 27 28 22 7 73 56Z" />
+    <path fill="#7663d4" d="M378 36l24 13 27 28 22 7 73 56H361l49-39-33-30 12 2Z" />
+    <path fill="#edeaff" d="M329 67l49-31 24 13 16 17-26-10 3 8-19-13-15 13 3-9Z" />
+    <path stroke="#543cb7" stroke-width="2" d="M378 36V11" />
+    <path fill="#8050ed" d="M379 11c9-5 16 4 27 0l-6 6 5 6c-11 4-16-5-26 0Z" />
+    <path fill="#ad9ff2" d="M0 140q80-32 155-19t130 19Z" />
+    <path fill="#6552c2" d="M242 140q77-35 128-26t97-11q32-6 93 37Z" />
+    <path
+      stroke="#fff"
+      stroke-width="2"
+      stroke-dasharray="4 5"
+      stroke-linecap="round"
+      d="M309 144c4-23 81-15 72-30s-68-5-57-20 64-18 52-38"
+    />
+    <g fill="#493999">
+      <path d="M388 140q94-37 172 0Z" />
+      <use href="#pine" transform="translate(448 101) scale(.65)" />
+      <use href="#pine" transform="translate(466 81) scale(1.15)" />
+      <use href="#pine" transform="translate(485 70) scale(1.4)" />
+      <use href="#pine" transform="translate(504 90) scale(.8)" />
+    </g>
+    <g fill="#8878dc">
+      <use href="#pine" transform="translate(146 111) scale(.8)" />
+      <use href="#pine" transform="translate(162 99) scale(1.2)" />
+      <use href="#pine" transform="translate(179 116) scale(.7)" />
+    </g>
+    <path
+      stroke="#7563ba"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      d="M206 36q6 0 9 5 2-6 8-7m5-10q4 0 6 3 2-4 6-4m-53 23q4 0 6 3 2-4 6-4"
+    />
+  </g>
+</svg>

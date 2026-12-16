@@ -2,12 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import Editor, { type BeforeMount } from "@monaco-editor/react";
-import { AlertCircle, Check, ClipboardPaste, Copy, Download, RotateCcw } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  ShieldCheck,
+  Check,
+  ClipboardPaste,
+  Copy,
+  Download,
+  RotateCcw,
+} from "lucide-react";
 import type { editor } from "monaco-editor";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 
-import { BorderBeam } from "@/components/magicui/border-beam";
 import { Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -19,9 +27,12 @@ const initialInput = editorExamples[0].input;
 const editorOptions: editor.IStandaloneEditorConstructionOptions = {
   minimap: { enabled: false },
   fontSize: 14,
-  lineHeight: 23,
+  lineHeight: 22,
   fontFamily: 'var(--font-jetbrains-mono), "SFMono-Regular", Consolas, monospace',
-  lineNumbersMinChars: 3,
+  lineNumbersMinChars: 4,
+  lineDecorationsWidth: 18,
+  guides: { indentation: false },
+  bracketPairColorization: { enabled: false },
   padding: { top: 20, bottom: 20 },
   scrollBeyondLastLine: false,
   renderLineHighlight: "none",
@@ -39,13 +50,37 @@ const editorOptions: editor.IStandaloneEditorConstructionOptions = {
 };
 
 const defineThemes: BeforeMount = (monaco) => {
+  if (!monaco.languages.getLanguages().some(({ id }: { id: string }) => id === "groovy")) {
+    monaco.languages.register({ id: "groovy" });
+    monaco.languages.setMonarchTokensProvider("groovy", {
+      tokenizer: {
+        root: [
+          [/\/\/.*$/, "comment"],
+          [/\/\*/, "comment", "@comment"],
+          [/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/, "string"],
+          [/\b\d+(?:\.\d+)?\b/, "number"],
+          [/\b(?:def|if|else|class|return|import|true|false|null|for|in)\b/, "keyword"],
+          [/[\w$]+(?=\s*\{)/, "keyword"],
+        ],
+        comment: [
+          [/\*\//, "comment", "@pop"],
+          [/./, "comment"],
+        ],
+      },
+    });
+  }
   monaco.editor.defineTheme("converter-light", {
     base: "vs",
     inherit: true,
-    rules: [],
+    rules: [
+      { token: "", foreground: "28263d" },
+      { token: "string", foreground: "08745d" },
+      { token: "number", foreground: "b04c17" },
+      { token: "keyword", foreground: "7043c3" },
+    ],
     colors: {
       "editor.background": "#ffffff",
-      "editorLineNumber.foreground": "#9d9aa7",
+      "editorLineNumber.foreground": "#858396",
       "editor.lineHighlightBackground": "#f8f7fb",
       "editor.selectionBackground": "#e7dffa",
     },
@@ -53,10 +88,15 @@ const defineThemes: BeforeMount = (monaco) => {
   monaco.editor.defineTheme("converter-dark", {
     base: "vs-dark",
     inherit: true,
-    rules: [],
+    rules: [
+      { token: "", foreground: "e3e1ee" },
+      { token: "string", foreground: "80dbbb" },
+      { token: "number", foreground: "ffb783" },
+      { token: "keyword", foreground: "bc9bff" },
+    ],
     colors: {
       "editor.background": "#1c1b20",
-      "editorLineNumber.foreground": "#76717f",
+      "editorLineNumber.foreground": "#9d99ae",
       "editor.lineHighlightBackground": "#25232c",
       "editor.selectionBackground": "#483660",
     },
@@ -68,15 +108,14 @@ export default function CodeEditors() {
   const [result, setResult] = useState(() => ({
     source: initialInput,
     output: converter.convert(initialInput),
-    error: "",
+    failed: false,
   }));
   const [copied, setCopied] = useState(false);
-  const [outputLoaded, setOutputLoaded] = useState(false);
-  const [recentConversion, setRecentConversion] = useState(true);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { resolvedTheme } = useTheme();
   const pending = input !== result.source;
-  const hasOutput = Boolean(result.output.trim()) && !pending && !result.error;
+  const showError = result.failed && !pending;
+  const hasOutput = Boolean(result.output.trim()) && !pending && !result.failed;
   const output = input.trim() ? result.output : "";
 
   useEffect(() => {
@@ -86,14 +125,13 @@ export default function CodeEditors() {
         setResult({
           source: input,
           output: input.trim() ? converter.convert(input) : "",
-          error: "",
+          failed: false,
         });
       } catch {
         setResult({
           source: input,
           output: "",
-          error:
-            "Couldn’t convert this script. Try a smaller section to find the unsupported syntax.",
+          failed: true,
         });
       }
     }, 300);
@@ -107,12 +145,6 @@ export default function CodeEditors() {
       if (copyTimer.current) clearTimeout(copyTimer.current);
     };
   }, [result.output]);
-
-  useEffect(() => {
-    setRecentConversion(true);
-    const timer = setTimeout(() => setRecentConversion(false), 1200);
-    return () => clearTimeout(timer);
-  }, [result.source, outputLoaded]);
 
   async function copyOutput() {
     try {
@@ -151,31 +183,22 @@ export default function CodeEditors() {
 
   return (
     <section aria-label="Gradle to Kotlin converter">
-      <div className="grid min-w-0 overflow-hidden rounded-lg border bg-card md:grid-cols-2">
-        <div className="min-w-0 border-b md:border-r md:border-b-0">
-          <div className="relative flex h-12 items-center border-b bg-muted/20 pr-28 pl-5">
-            <div className="flex items-center gap-3">
-              <Icons.groovy className="size-5 shrink-0" aria-hidden="true" />
-              <h2 className="font-mono text-xs font-medium" aria-label="Groovy: build.gradle">
+      <div className="flex flex-col md:flex-row">
+        <div className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-sm md:flex-1">
+          <div className="flex h-15 items-center justify-between border-b bg-muted/25 pr-2 pl-3 sm:pr-3 sm:pl-5">
+            <div className="flex items-center gap-2">
+              <Icons.groovy
+                className="hidden xs:block size-6 text-brand-kotlin-dark shrink-0"
+                aria-hidden="true"
+              />
+              <h2
+                className="font-mono text-xs font-semibold lg:text-sm"
+                aria-label="Groovy: build.gradle"
+              >
                 build.gradle
               </h2>
             </div>
-            <div className="absolute top-1/2 right-3 -translate-y-1/2 flex items-center gap-1">
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="editor-icon"
-                      aria-label="Paste Groovy code"
-                      onClick={pasteInput}
-                    >
-                      <ClipboardPaste className="size-4" />
-                    </Button>
-                  }
-                />
-                <TooltipContent>Paste Groovy code</TooltipContent>
-              </Tooltip>
+            <div className="flex items-center gap-1">
               <Tooltip>
                 <TooltipTrigger
                   render={
@@ -195,12 +218,20 @@ export default function CodeEditors() {
                 />
                 <TooltipContent>Restore example</TooltipContent>
               </Tooltip>
+              <Button
+                variant="outline"
+                size="editor-action"
+                aria-label="Paste Groovy code"
+                onClick={pasteInput}
+              >
+                <ClipboardPaste className="size-4" /> Paste
+              </Button>
             </div>
           </div>
-          <div className="relative h-[420px] lg:h-[500px]">
+          <div className="relative h-80 md:h-110 lg:h-132">
             <Editor
               height="100%"
-              language="java"
+              language="groovy"
               value={input}
               onChange={(value) => setInput(value ?? "")}
               beforeMount={defineThemes}
@@ -211,24 +242,36 @@ export default function CodeEditors() {
               }
             />
             {!input && (
-              <div className="pointer-events-none absolute top-5 right-4 left-14 text-sm leading-6 text-muted-foreground">
+              <div className="pointer-events-none absolute top-5 right-4 left-16 text-sm leading-6 text-muted-foreground">
                 Paste your Groovy script here.
               </div>
             )}
           </div>
         </div>
-        <div className="min-w-0">
-          <div className="relative flex h-12 items-center border-b bg-muted/20 pr-28 pl-5">
-            <div className="flex items-center gap-3">
-              <Icons.kotlin className="size-5 shrink-0" aria-hidden="true" />
+        <div
+          aria-hidden="true"
+          className="flex size-11 shrink-0 rotate-90 items-center justify-center self-center text-primary md:rotate-0"
+        >
+          <ArrowRight
+            data-pending={pending}
+            className="size-6 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:data-[pending=true]:translate-x-1"
+          />
+        </div>
+        <div
+          data-error={showError}
+          className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-sm data-[error=true]:border-destructive/45 md:flex-1"
+        >
+          <div className="flex h-15 items-center justify-between border-b bg-muted/25 pr-2 pl-3 sm:pr-3 sm:pl-5">
+            <div className="flex items-center gap-2">
+              <Icons.kotlin className="hidden xs:block size-6 shrink-0" aria-hidden="true" />
               <h2
-                className="font-mono text-xs font-medium"
+                className="font-mono text-xs font-semibold lg:text-sm"
                 aria-label="Kotlin DSL: build.gradle.kts"
               >
                 build.gradle.kts
               </h2>
             </div>
-            <div className="absolute top-1/2 right-3 -translate-y-1/2 flex items-center gap-1">
+            <div className="flex items-center gap-1">
               <Tooltip>
                 <TooltipTrigger
                   render={
@@ -245,82 +288,70 @@ export default function CodeEditors() {
                 />
                 <TooltipContent>Download build.gradle.kts</TooltipContent>
               </Tooltip>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="editor-icon"
-                      aria-label={copied ? "Copied!" : "Copy Kotlin code"}
-                      disabled={!hasOutput}
-                      onClick={copyOutput}
-                    >
-                      <span
-                        className="group/copy relative size-4"
-                        data-copied={copied}
-                        aria-hidden="true"
-                      >
-                        <Copy className="absolute inset-0 size-4 scale-100 opacity-100 transition duration-200 ease-out group-data-[copied=true]/copy:scale-0 group-data-[copied=true]/copy:opacity-0 motion-reduce:transition-none" />
-                        <Check className="absolute inset-0 size-4 scale-0 text-primary opacity-0 transition duration-200 ease-out group-data-[copied=true]/copy:scale-100 group-data-[copied=true]/copy:opacity-100 motion-reduce:transition-none" />
-                      </span>
-                    </Button>
-                  }
-                />
-                <TooltipContent>{copied ? "Copied!" : "Copy Kotlin code"}</TooltipContent>
-              </Tooltip>
+              <Button
+                size="editor-action"
+                aria-label={copied ? "Copied!" : "Copy Kotlin code"}
+                disabled={!hasOutput}
+                onClick={copyOutput}
+              >
+                {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copied ? "Copied" : "Copy"}
+              </Button>
             </div>
           </div>
-          <div className="relative h-[420px] lg:h-[500px]" aria-busy={pending}>
-            <Editor
-              height="100%"
-              language="kotlin"
-              onMount={() => setOutputLoaded(true)}
-              value={output}
-              onChange={(value) => {
-                if (!pending) setResult((previous) => ({ ...previous, output: value ?? "" }));
-              }}
-              beforeMount={defineThemes}
-              theme={resolvedTheme === "dark" ? "converter-dark" : "converter-light"}
-              options={{
-                ...editorOptions,
-                readOnly: pending || !input.trim() || Boolean(result.error),
-                ariaLabel: "Kotlin DSL output",
-              }}
-              loading={<EditorFallback label="Kotlin DSL output" value={output} />}
-            />
-            {input.trim() && !result.error && (pending || !outputLoaded || recentConversion) && (
-              <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
-                <BorderBeam
-                  size={200}
-                  duration={1.2}
-                  colorFrom="var(--color-brand-kotlin-middle)"
-                  colorTo="var(--color-brand-kotlin-end)"
+          <div className="relative h-80 md:h-110 lg:h-132" aria-busy={pending}>
+            {showError ? (
+              <div role="alert" className="flex items-start gap-3 p-5 sm:p-6">
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 size-5 shrink-0 text-destructive"
                 />
+                <div>
+                  <h3 className="font-semibold tracking-tight">Couldn’t convert this script</h3>
+                  <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
+                    Try one Gradle block at a time to narrow down the problem. Conversion retries
+                    automatically as you edit.
+                  </p>
+                </div>
               </div>
-            )}
-            {!output && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-muted-foreground">
-                <p>
-                  {pending
-                    ? "Converting…"
-                    : result.error
-                      ? "Unable to convert this script."
-                      : "Kotlin output will appear here."}
-                </p>
-              </div>
+            ) : (
+              <>
+                <Editor
+                  height="100%"
+                  language="kotlin"
+                  value={output}
+                  onChange={(value) => {
+                    if (!pending) setResult((previous) => ({ ...previous, output: value ?? "" }));
+                  }}
+                  beforeMount={defineThemes}
+                  theme={resolvedTheme === "dark" ? "converter-dark" : "converter-light"}
+                  options={{
+                    ...editorOptions,
+                    readOnly: pending || !input.trim(),
+                    ariaLabel: "Kotlin DSL output",
+                  }}
+                  loading={<EditorFallback label="Kotlin DSL output" value={output} />}
+                />
+                {!output && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-muted-foreground">
+                    {pending ? "Converting…" : "Kotlin output will appear here."}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
       </div>
+      <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground sm:px-1">
+        <ShieldCheck className="size-4" aria-hidden="true" />
+        Runs locally in your browser
+      </p>
+      <span role="status" className="sr-only">
+        {pending ? "Converting…" : result.failed || !input.trim() ? "" : "Converted"}
+      </span>
       <span role="status" className="sr-only">
         {copied ? "Kotlin code copied to clipboard." : ""}
       </span>
-      {result.error && (
-        <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          {result.error}
-        </p>
-      )}
     </section>
   );
 }
